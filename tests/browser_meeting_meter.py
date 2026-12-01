@@ -63,6 +63,43 @@ def surface(page):
     return page.eval_on_selector(".meeting-summary-card", "e => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopColor, c.boxShadow]; }")
 
 
+def slow_data(browser, base):
+    """The calculator is there before the pay rates are, says what it is waiting for, and keeps a person's place."""
+    held = []
+    context = browser.new_context(viewport={"width": 1200, "height": 900})
+    context.route(f"https://{DATA_HOST}/**", lambda route: held.append(route))
+    context.route("https://marincountygov.github.io/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
+    context.route("https://l.marinhhs.org/**", lambda route: route.fulfill(status=200, content_type="application/javascript", body=""))
+    context.route("https://api.github.com/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
+    for query, mode in (("", "simple"), ("?calc=legit", "detailed")):
+        page = context.new_page()
+        page.goto(base + query)
+        page.wait_for_selector("#meeting-calculator", state="visible")
+        require(page.inner_text("#meeting-total-cost") == "—", f"{mode}: no total is shown before the pay rates")
+        require(page.is_disabled("#copy-meeting-summary"), f"{mode}: there is nothing to copy yet")
+        if mode == "simple":
+            require(page.inner_text("#simple-blended-rate") == "Loading Meeting Meter…", "The rate says it is loading")
+        else:
+            field = page.locator("#meeting-participant-list input[id^='meeting-class-input-']").first
+            field.click()
+            field.type("Libr")
+            require("Loading Meeting Meter…" in page.inner_text("#meeting-participant-list"), "The job class field says it is loading")
+        wait_until_held = 0
+        while not held and wait_until_held < 5000:
+            page.wait_for_timeout(100)
+            wait_until_held += 100
+        held.pop().fulfill(status=200, content_type="application/json", body=json.dumps(JOBS))
+        wait_until(page, "document.querySelector('#meeting-load-state').hidden")
+        if mode == "simple":
+            require(money(page.inner_text("#meeting-total-cost")) > 0, "The total appears with the pay rates")
+        else:
+            require(page.evaluate("document.activeElement.value") == "Libr", "What was typed is kept, and the cursor with it")
+            require("Library Assistant" in page.inner_text("#meeting-participant-list"), "The choices appear for what was typed")
+        page.evaluate("localStorage.clear()")
+        page.close()
+    context.close()
+
+
 def run(page, base, scheme):
     load(page, base)
     # The header holds only the app's own tabs: none here, so no About, no Updates and no Menu button. The footer has them.
@@ -130,6 +167,7 @@ def main():
             page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "ERR_" not in m.text and "Failed to load resource" not in m.text else None)
             run(page, base, scheme)
             context.close()
+        slow_data(browser, base)
         browser.close()
     server.shutdown()
     require(not problems, f"Console or page errors: {problems}")

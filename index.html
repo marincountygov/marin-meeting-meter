@@ -34,14 +34,14 @@
     <main id="main" class="container app-main" tabindex="-1">
       <section id="start" class="meeting-cost-app" data-tab-section="start">
 
-        <div id="meeting-load-state" class="app-alert app-alert--info" role="status" aria-live="polite">Loading Meeting Meter…</div>
+        <div id="meeting-load-state" class="visually-hidden" role="status" aria-live="polite">Loading Meeting Meter…</div>
         <div id="meeting-error-state" class="app-alert app-alert--danger" hidden>
           <h2>Unable to load meeting cost data</h2>
           <p>The calculator could not reach the County Open Data JSON feed. Check the network connection or try again.</p>
           <button type="button" id="meeting-retry-load" class="action-button" data-icon="refresh-cw">Retry</button>
         </div>
 
-        <div id="meeting-calculator" hidden>
+        <div id="meeting-calculator">
           <div class="meeting-calculator-layout">
             <div class="meeting-editor">
               <section class="app-card meeting-setup-card" aria-labelledby="meeting-setup-heading">
@@ -141,7 +141,7 @@
                   </div>
                   <div class="meeting-participant-field meeting-calculated-field">
                     <span class="meeting-field-label">Blended base hourly rate per attendee</span>
-                    <output id="simple-blended-rate">$0.00/hour</output>
+                    <output id="simple-blended-rate">Loading Meeting Meter…</output>
                   </div>
                 </div>
               </section>
@@ -165,15 +165,15 @@
               <section class="app-card meeting-summary-card">
                 <h2 id="meeting-summary-heading" class="visually-hidden">Meeting cost summary</h2>
                 <p class="meeting-summary-eyebrow">Estimated total meeting cost</p>
-                <p id="meeting-total-heading" class="meeting-total-cost">$0.00</p>
+                <p id="meeting-total-heading" class="meeting-total-cost">—</p>
                 <dl class="meeting-summary-list">
                   <div><dt>Attendees</dt><dd id="meeting-attendee-count">0</dd></div>
                   <div><dt>Meeting duration</dt><dd id="meeting-duration-summary">1 hour</dd></div>
-                  <div><dt>Combined hourly salary rate</dt><dd id="meeting-hourly-total">$0.00/hour</dd></div>
-                  <div><dt>Salary cost</dt><dd id="meeting-salary-cost">$0.00</dd></div>
-                  <div class="meeting-employer-summary"><dt id="meeting-employer-cost-label">Estimated employer costs (138%)</dt><dd id="meeting-employer-cost">$0.00</dd></div>
+                  <div><dt>Combined hourly salary rate</dt><dd id="meeting-hourly-total">—</dd></div>
+                  <div><dt>Salary cost</dt><dd id="meeting-salary-cost">—</dd></div>
+                  <div class="meeting-employer-summary"><dt id="meeting-employer-cost-label">Estimated employer costs (138%)</dt><dd id="meeting-employer-cost">—</dd></div>
                   <div><dt>Non-personnel cost</dt><dd id="meeting-non-personnel-cost">$0.00</dd></div>
-                  <div class="meeting-total-summary"><dt>Estimated total meeting cost</dt><dd id="meeting-total-cost">$0.00</dd></div>
+                  <div class="meeting-total-summary"><dt>Estimated total meeting cost</dt><dd id="meeting-total-cost">—</dd></div>
                 </dl>
                 <button type="button" id="copy-meeting-summary" class="action-button meeting-copy-button" data-icon="copy" disabled>Copy summary</button>
                 <p id="meeting-copy-status" class="app-help-text meeting-copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
