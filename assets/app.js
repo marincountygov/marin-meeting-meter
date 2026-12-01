@@ -545,7 +545,13 @@
       </button>`;
   }
 
+  // Pay rates come from the County's open data, which can take several seconds. The calculator is usable meanwhile;
+  // anything that needs a rate says it is loading or shows a dash, never a zero that looks like an answer.
+  const ratesPending = () => !state.records.length;
+  const LOADING_TEXT = "Loading Meeting Meter…";
+
   function meetingClassOptionsContentHtml(group) {
+    if (ratesPending()) return `<p class="meeting-class-options__empty">${LOADING_TEXT}</p>`;
     const options = meetingSearchOptions(group.query);
     const optionsHtml = options.length
       ? options.map((record, index) => meetingClassOptionHtml(group, record, index)).join("")
@@ -572,6 +578,7 @@
   }
 
   function meetingGroupHelpText(group, record) {
+    if (ratesPending()) return LOADING_TEXT;
     if (record) {
       const code = record.job_class_code
         ? `Class ${record.job_class_code}`
@@ -891,6 +898,8 @@
       el.meetingTimerDisplay.dateTime = `PT${Math.floor(elapsedMilliseconds / 1000)}S`;
     }
     renderMeetingModeControls();
+
+    if (ratesPending()) showRatesPending();
   }
 
   function sanitizeMeetingStateAgainstData() {
@@ -969,6 +978,13 @@
     if (state.meeting.hasUserEdits) return;
     state.meeting.hasUserEdits = true;
     renderMeetingFileActions();
+  }
+
+  function showRatesPending() {
+    [el.meetingHourlyTotal, el.meetingSalaryCost, el.meetingEmployerCost, el.meetingTotalHeading, el.meetingTotalCost]
+      .forEach((node) => { if (node) node.textContent = "—"; });
+    if (el.simpleBlendedRate) el.simpleBlendedRate.textContent = LOADING_TEXT;
+    if (el.copyMeetingSummary) el.copyMeetingSummary.disabled = true;
   }
 
   function renderMeetingCalculator({ focusSelector = null, cursorPosition = null } = {}) {
@@ -2156,15 +2172,14 @@
     });
   }
 
-  function showLoading({ force = false } = {}) {
+  function showLoading() {
+    // Announced to screen readers; on screen the calculator says it where the rates will appear.
     if (el.meetingLoadState) {
       el.meetingLoadState.hidden = false;
-      el.meetingLoadState.textContent = force
-        ? "Refreshing job classes and hourly pay rates..."
-        : "Loading job classes and hourly pay rates...";
+      el.meetingLoadState.textContent = LOADING_TEXT;
     }
     if (el.meetingErrorState) el.meetingErrorState.hidden = true;
-    if (el.meetingCalculator) el.meetingCalculator.hidden = true;
+    if (el.meetingCalculator) el.meetingCalculator.hidden = false;
   }
 
   function showLoaded() {
@@ -2220,7 +2235,8 @@
   }
 
   async function loadData({ force = false } = {}) {
-    showLoading({ force });
+    showLoading();
+    renderMeetingCalculator();
 
     try {
       let rawRecords = null;
@@ -2241,7 +2257,12 @@
 
       sanitizeMeetingStateAgainstData();
       showLoaded();
-      renderMeetingCalculator();
+      // Drawing the participant rows again must not take the cursor from someone who is typing in one.
+      const active = document.activeElement;
+      const typingInList = Boolean(active?.id && active.closest("#meeting-participant-list"));
+      renderMeetingCalculator(typingInList
+        ? { focusSelector: `#${active.id}`, cursorPosition: active.selectionStart }
+        : {});
 
       const availableCount = state.records.filter(
         (record) => meetingAvailableSteps(record).length
