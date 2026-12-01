@@ -7,16 +7,28 @@
   margin-bottom: 1rem;
 }
 
-.section-heading h2,
-.section-heading h3 {
+.section-heading h2 {
   margin-bottom: 0.15rem;
 }
 
 /* Meeting cost calculator */
 .meeting-cost-app h2,
-.meeting-cost-app h3,
-.meeting-cost-app h4 {
+.meeting-cost-app h3 {
   margin-top: 0;
+}
+
+/* The headings go h1, h2, h3 for screen readers; they are sized one step down, as a card title and a label inside it.
+   Pico sets each level's size through these properties. */
+.meeting-cost-app h2 {
+  --pico-font-size: 1.5rem;
+  --pico-line-height: 1.175;
+  --pico-color: var(--pico-h3-color);
+}
+
+.meeting-cost-app h3 {
+  --pico-font-size: 1.25rem;
+  --pico-line-height: 1.2;
+  --pico-color: var(--pico-h4-color);
 }
 
 .meeting-page-heading {
@@ -51,7 +63,7 @@
   margin-bottom: 0.8rem;
 }
 
-.meeting-section-heading h3 {
+.meeting-section-heading h2 {
   margin-bottom: 0.15rem;
 }
 
@@ -153,7 +165,7 @@
   border-top: 1px solid var(--app-border);
 }
 
-.meeting-mode-panel h4 {
+.meeting-mode-panel h3 {
   margin-bottom: 0.65rem;
   font-size: 1rem;
 }
@@ -250,7 +262,7 @@
   margin-bottom: 0.75rem;
 }
 
-.meeting-participant-group__header h4 {
+.meeting-participant-group__header h3 {
   margin-bottom: 0;
   font-size: 1rem;
 }
