@@ -36,7 +36,7 @@
 
         <div id="meeting-load-state" class="app-alert app-alert--info" role="status" aria-live="polite">Loading Meeting Meter…</div>
         <div id="meeting-error-state" class="app-alert app-alert--danger" hidden>
-          <h3>Unable to load meeting cost data</h3>
+          <h2>Unable to load meeting cost data</h2>
           <p>The calculator could not reach the County Open Data JSON feed. Check the network connection or try again.</p>
           <button type="button" id="meeting-retry-load" class="action-button" data-icon="refresh-cw">Retry</button>
         </div>
@@ -47,7 +47,7 @@
               <section class="app-card meeting-setup-card" aria-labelledby="meeting-setup-heading">
                 <div class="section-heading meeting-section-heading">
                   <div>
-                    <h3 id="meeting-setup-heading">Meeting setup</h3>
+                    <h2 id="meeting-setup-heading">Meeting setup</h2>
                   </div>
                 </div>
 
@@ -60,7 +60,7 @@
                 </fieldset>
 
                 <div id="meeting-duration-panel" class="meeting-mode-panel" aria-labelledby="meeting-duration-heading">
-                  <h4 id="meeting-duration-heading">Planned duration</h4>
+                  <h3 id="meeting-duration-heading">Planned duration</h3>
                   <div class="meeting-duration-fields">
                     <label for="meeting-duration-hours">Hours
                       <input id="meeting-duration-hours" type="number" inputmode="numeric" min="0" max="999" step="1" value="1">
@@ -72,7 +72,7 @@
                 </div>
 
                 <div id="meeting-live-panel" class="meeting-mode-panel meeting-live-panel" aria-labelledby="meeting-live-heading" hidden>
-                  <h4 id="meeting-live-heading">Live meeting timer</h4>
+                  <h3 id="meeting-live-heading">Live meeting timer</h3>
                   <div class="meeting-timer" aria-label="Elapsed meeting time">
                     <time id="meeting-timer-display" datetime="PT0S">00:00:00</time>
                     <span id="meeting-timer-status" class="meeting-timer-status">Not started</span>
@@ -113,7 +113,7 @@
               <section class="app-card meeting-participants-card meeting-idle-fade-target" aria-labelledby="meeting-simple-heading">
                 <div class="section-heading meeting-section-heading">
                   <div>
-                    <h3 id="meeting-simple-heading">Meeting participants &amp; staff level</h3>
+                    <h2 id="meeting-simple-heading">Meeting participants &amp; staff level</h2>
                     <p class="app-help-text">Enter the total number of attendees and adjust the average staff level slider to estimate costs based on County job classifications.</p>
                   </div>
                 </div>
@@ -151,7 +151,7 @@
               <section class="app-card meeting-participants-card" aria-labelledby="meeting-participants-heading">
                 <div class="section-heading meeting-section-heading">
                   <div>
-                    <h3 id="meeting-participants-heading">Participants</h3>
+                    <h2 id="meeting-participants-heading">Participants</h2>
                     <p class="app-help-text">Add County personnel by classification and pay step, or add non-personnel such as contractors.</p>
                   </div>
                   <button type="button" id="add-non-personnel-group" class="action-button" data-icon="plus">Add non-personnel group</button>
@@ -163,7 +163,7 @@
 
             <aside class="meeting-summary-column" aria-labelledby="meeting-summary-heading">
               <section class="app-card meeting-summary-card">
-                <h3 id="meeting-summary-heading" class="visually-hidden">Meeting cost summary</h3>
+                <h2 id="meeting-summary-heading" class="visually-hidden">Meeting cost summary</h2>
                 <p class="meeting-summary-eyebrow">Estimated total meeting cost</p>
                 <p id="meeting-total-heading" class="meeting-total-cost">$0.00</p>
                 <dl class="meeting-summary-list">

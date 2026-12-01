@@ -660,7 +660,7 @@
     return `
       <article class="meeting-participant-group" data-meeting-group="${escapeAttr(group.id)}">
         <div class="meeting-participant-group__header">
-          <h4>${escapeHtml(heading)}</h4>
+          <h3>${escapeHtml(heading)}</h3>
           <button type="button" class="action-button is-danger meeting-remove-group" data-icon="trash" data-action="remove-meeting-group" data-group-id="${escapeAttr(group.id)}" ${canRemove ? "" : "disabled"} aria-label="Remove ${escapeAttr(heading.toLocaleLowerCase())}">Remove</button>
         </div>
         <div class="meeting-participant-fields">
@@ -714,7 +714,7 @@
     return `
       <article class="meeting-participant-group meeting-participant-group--non-personnel" data-meeting-group="${escapeAttr(group.id)}" data-meeting-group-type="non-personnel">
         <div class="meeting-participant-group__header">
-          <h4>${escapeHtml(heading)}</h4>
+          <h3>${escapeHtml(heading)}</h3>
           <button type="button" class="action-button is-danger meeting-remove-group" data-icon="trash" data-action="remove-meeting-group" data-group-id="${escapeAttr(group.id)}" aria-label="Remove ${escapeAttr(heading.toLocaleLowerCase())}">Remove</button>
         </div>
         <div class="meeting-participant-fields meeting-participant-fields--non-personnel">
