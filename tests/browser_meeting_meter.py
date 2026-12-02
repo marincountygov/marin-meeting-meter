@@ -105,7 +105,7 @@ def run(page, base, scheme):
     # The header holds only the app's own tabs: none here, so no About, no Updates and no Menu button. The footer has them.
     require(page.locator("#app-nav a").count() == 0, "The header has no links")
     require(not page.is_visible("#menu-toggle"), "There is no Menu button")
-    require(page.locator(".app-footer__nav a").all_text_contents()[:2] == ["About", "Security"], "The footer carries the standard pages")
+    require(page.locator(".app-footer__local a").all_text_contents()[:2] == ["About", "Security"], "The footer carries the standard pages")
     require(page.locator("h1").count() == 1 and page.locator("h1").inner_text().startswith("Meeting Meter"), "The app name is the one h1")
 
     # The estimate follows the number of attendees.
