@@ -541,16 +541,6 @@ body.meeting-idle .meeting-summary-card {
   font-weight: 800;
 }
 
-.meeting-copy-button {
-  width: 100%;
-  margin-bottom: 0;
-}
-
-.meeting-copy-status {
-  min-height: 1.4em;
-  margin: 0.4rem 0 0;
-}
-
 .meeting-summary-note {
   margin: 0.8rem 0 0;
   padding-top: 0.8rem;

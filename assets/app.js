@@ -82,8 +82,7 @@
     meetingNonPersonnelCost: document.querySelector("#meeting-non-personnel-cost"),
     meetingTotalHeading: document.querySelector("#meeting-total-heading"),
     meetingTotalCost: document.querySelector("#meeting-total-cost"),
-    copyMeetingSummary: document.querySelector("#copy-meeting-summary"),
-    meetingCopyStatus: document.querySelector("#meeting-copy-status"),
+    meetingSummaryActions: document.querySelector("#meeting-summary-actions"),
     importMeetingButton: document.querySelector("#import-meeting-button"),
     importMeetingFile: document.querySelector("#import-meeting-file"),
     exportMeetingButton: document.querySelector("#export-meeting-button"),
@@ -865,9 +864,6 @@
     }
     if (el.meetingTotalHeading) el.meetingTotalHeading.textContent = totalText;
     if (el.meetingTotalCost) el.meetingTotalCost.textContent = totalText;
-    if (el.copyMeetingSummary) {
-      el.copyMeetingSummary.disabled = totals.attendees === 0;
-    }
 
     if (!isDetailedMode()) {
       if (el.simpleAttendees) {
@@ -984,7 +980,6 @@
     [el.meetingHourlyTotal, el.meetingSalaryCost, el.meetingEmployerCost, el.meetingTotalHeading, el.meetingTotalCost]
       .forEach((node) => { if (node) node.textContent = "—"; });
     if (el.simpleBlendedRate) el.simpleBlendedRate.textContent = LOADING_TEXT;
-    if (el.copyMeetingSummary) el.copyMeetingSummary.disabled = true;
   }
 
   function renderMeetingCalculator({ focusSelector = null, cursorPosition = null } = {}) {
@@ -1279,7 +1274,6 @@
       elapsedMs: 0,
       startedAt: null
     };
-    if (el.meetingCopyStatus) el.meetingCopyStatus.textContent = "";
     setMeetingFileStatus("");
     renderMeetingModeContainers();
     renderMeetingCalculator({
@@ -1708,30 +1702,19 @@
     el.exportMeetingButton?.addEventListener("click", exportMeetingFile);
   }
 
-  async function copyMeetingEstimate() {
-    const totals = calculateMeetingTotals();
-    if (!totals.groups.length) return;
-
-    try {
-      if (!(await marinCopyText(buildMeetingSummaryText()))) throw new Error("Copy was not available");
-      if (el.meetingCopyStatus) {
-        el.meetingCopyStatus.textContent = "Summary copied to the clipboard.";
-      }
-      if (el.copyMeetingSummary) {
-        el.copyMeetingSummary.textContent = "Copied";
-        window.setTimeout(() => {
-          if (el.copyMeetingSummary) {
-            el.copyMeetingSummary.textContent = "Copy summary";
-          }
-        }, 1600);
-      }
-      setLiveStatus("Meeting cost summary copied to the clipboard.");
-    } catch {
-      if (el.meetingCopyStatus) {
-        el.meetingCopyStatus.textContent = "The summary could not be copied. Check browser clipboard permissions and try again.";
-      }
-      setLiveStatus("Unable to copy the meeting cost summary.");
-    }
+  // Copy summary is the shell's action button (<marin-actions>): it copies this text and says what happened.
+  function wireMeetingSummaryCopy() {
+    const group = el.meetingSummaryActions;
+    if (!group) return;
+    const text = () => {
+      if (ratesPending()) throw Object.assign(new Error("Rates loading"), { marinMessage: "The pay rates are still loading. Try again in a moment." });
+      if (!calculateMeetingTotals().attendees) throw Object.assign(new Error("No attendees"), { marinMessage: "Add an attendee first." });
+      return buildMeetingSummaryText();
+    };
+    const html = () => text().split("\n").filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+    const wire = () => window.marinActions(group, { formats: { text, html } });
+    if (window.marinActions) wire();
+    else document.addEventListener("DOMContentLoaded", wire, { once: true });
   }
 
   function normalizeMeetingIntegerInput(input, minimum, maximum, fallback) {
@@ -1868,7 +1851,7 @@
     el.meetingTimerPause?.addEventListener("click", () => pauseMeetingTimer());
     el.meetingTimerResume?.addEventListener("click", resumeMeetingTimer);
     el.meetingTimerReset?.addEventListener("click", resetMeetingTimer);
-    el.copyMeetingSummary?.addEventListener("click", copyMeetingEstimate);
+    wireMeetingSummaryCopy();
     bindMeetingFileEvents();
     document.querySelector("#meeting-retry-load")?.addEventListener(
       "click",
