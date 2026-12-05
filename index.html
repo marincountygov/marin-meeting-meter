@@ -33,6 +33,7 @@
     </marin-app-header>
     <main id="main" class="container app-main" tabindex="-1">
       <section id="start" class="meeting-cost-app" data-tab-section="start">
+        <marin-actions context="page"></marin-actions>
 
         <div id="meeting-load-state" class="visually-hidden" role="status" aria-live="polite">Loading Meeting Meter…</div>
         <div id="meeting-error-state" class="app-alert app-alert--danger" hidden>
@@ -175,8 +176,7 @@
                   <div><dt>Non-personnel cost</dt><dd id="meeting-non-personnel-cost">$0.00</dd></div>
                   <div class="meeting-total-summary"><dt>Estimated total meeting cost</dt><dd id="meeting-total-cost">—</dd></div>
                 </dl>
-                <button type="button" id="copy-meeting-summary" class="action-button meeting-copy-button" data-icon="copy" disabled>Copy summary</button>
-                <p id="meeting-copy-status" class="app-help-text meeting-copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
+                <marin-actions id="meeting-summary-actions" context="section" actions="copy" copy="text" item="the meeting summary"></marin-actions>
                 <p class="app-help-text meeting-summary-note">This estimate uses published hourly salary rates for County personnel and manually entered hourly rates for non-personnel. It does not represent budget savings that would automatically result from canceling a meeting.</p>
               </section>
             </aside>

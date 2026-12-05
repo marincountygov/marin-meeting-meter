@@ -76,7 +76,8 @@ def slow_data(browser, base):
         page.goto(base + query)
         page.wait_for_selector("#meeting-calculator", state="visible")
         require(page.inner_text("#meeting-total-cost") == "—", f"{mode}: no total is shown before the pay rates")
-        require(page.is_disabled("#copy-meeting-summary"), f"{mode}: there is nothing to copy yet")
+        page.click("#meeting-summary-actions [data-marin-action=copy]")
+        require(page.inner_text("#meeting-summary-actions .action-status--alert") == "The pay rates are still loading. Try again in a moment.", f"{mode}: there is nothing to copy yet")
         if mode == "simple":
             require(page.inner_text("#simple-blended-rate") == "Loading Meeting Meter…", "The rate says it is loading")
         else:
