@@ -6,7 +6,7 @@
     return;
   }
 
-  const SHELL_VERSION = "2.22.0";
+  const SHELL_VERSION = "2.22.1";
   const MARIN_UI_VERSION = "1.55.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
@@ -2944,7 +2944,8 @@
 
     get shareUrl() {
       const given = this.option("url");
-      if (given) return new URL(given, document.baseURI).href;
+      // A page with no real address (about:blank, a test) cannot resolve a relative link: keep it as written.
+      if (given) { try { return new URL(given, document.baseURI).href; } catch { return given; } }
       if (this.context === "section" && this.target?.id) return `${location.href.split("#")[0]}#${this.target.id}`;
       return location.href;
     }
