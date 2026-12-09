@@ -1712,7 +1712,16 @@
       return buildMeetingSummaryText();
     };
     const html = () => text().split("\n").filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join("");
-    const wire = () => window.marinActions(group, { formats: { text, html } });
+    // Markdown: the title as a heading, each line its own paragraph, and the "- " lines one list.
+    const markdown = () => {
+      const lines = text().split("\n").filter(Boolean);
+      return lines.map((line, index) => {
+        if (index === 0) return `## ${line}`;
+        const joined = line.startsWith("- ") && lines[index - 1].startsWith("- ");
+        return `${joined ? "\n" : "\n\n"}${line}`;
+      }).join("");
+    };
+    const wire = () => window.marinActions(group, { formats: { text, html, markdown } });
     if (window.marinActions) wire();
     else document.addEventListener("DOMContentLoaded", wire, { once: true });
   }

@@ -76,7 +76,10 @@ def slow_data(browser, base):
         page.goto(base + query)
         page.wait_for_selector("#meeting-calculator", state="visible")
         require(page.inner_text("#meeting-total-cost") == "—", f"{mode}: no total is shown before the pay rates")
+        items = page.eval_on_selector_all("#meeting-summary-actions [data-marin-action=copy] + .menu-panel button", "els => els.map(e => e.textContent)")
+        require(items == ["Text", "HTML", "Markdown"], f"{mode}: the summary copies as Text, HTML or Markdown: {items}")
         page.click("#meeting-summary-actions [data-marin-action=copy]")
+        page.click("#meeting-summary-actions [data-marin-action=copy] + .menu-panel button[data-format=text]")
         require(page.inner_text("#meeting-summary-actions .action-status--alert") == "The pay rates are still loading. Try again in a moment.", f"{mode}: there is nothing to copy yet")
         if mode == "simple":
             require(page.inner_text("#simple-blended-rate") == "Loading Meeting Meter…", "The rate says it is loading")
