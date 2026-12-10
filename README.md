@@ -1,8 +1,10 @@
 # Meeting Meter
 
+Estimate what County meetings cost
+
 ## About this app
 
-- **Purpose:** Estimate costs for County meetings.
+- **Purpose:** Estimate what County meetings cost
 - **Audience:** County staff planning or reviewing meetings.
 - **Owner:** County of Marin
 - **Repo:** marin-meeting-meter
