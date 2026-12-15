@@ -70,7 +70,6 @@ def slow_data(browser, base):
     context.route(f"https://{DATA_HOST}/**", lambda route: held.append(route))
     context.route("https://marincountygov.github.io/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
     context.route("https://l.marinhhs.org/**", lambda route: route.fulfill(status=200, content_type="application/javascript", body=""))
-    context.route("https://api.github.com/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
     for query, mode in (("", "simple"), ("?calc=legit", "detailed")):
         page = context.new_page()
         page.goto(base + query)
@@ -165,7 +164,6 @@ def main():
                 route.fulfill(status=200, content_type="application/javascript" if is_script else "application/json",
                               headers={"access-control-allow-origin": "*"}, body="" if is_script else "{}")
             context.route("https://l.marinhhs.org/**", tracker)
-            context.route("https://api.github.com/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
             page = context.new_page()
             page.on("pageerror", lambda e: problems.append(str(e)))
             page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "ERR_" not in m.text and "Failed to load resource" not in m.text else None)
