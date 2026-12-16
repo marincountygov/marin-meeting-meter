@@ -19,6 +19,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+SITES = {site["id"]: site["url"] for site in json.loads((ROOT / "vendor/marinos/sites.json").read_text(encoding="utf-8"))}  # the catalog copy the shell ships
 DATA_HOST = "data.marincounty.gov"
 JOBS = [
     {"title": "Administrative Services Analyst", "job_class_code": "1001", **{f"hourly_step_{n}": str(40 + n * 2) for n in range(1, 6)}},
@@ -68,7 +69,7 @@ def slow_data(browser, base):
     held = []
     context = browser.new_context(viewport={"width": 1200, "height": 900})
     context.route(f"https://{DATA_HOST}/**", lambda route: held.append(route))
-    context.route("https://marincountygov.github.io/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
+    context.route(SITES["marin-os"].rsplit("/", 2)[0] + "/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
     context.route("https://l.marinhhs.org/**", lambda route: route.fulfill(status=200, content_type="application/javascript", body=""))
     for query, mode in (("", "simple"), ("?calc=legit", "detailed")):
         page = context.new_page()
@@ -157,7 +158,7 @@ def main():
         for scheme in ("light", "dark"):
             context = browser.new_context(color_scheme=scheme, viewport={"width": 1200, "height": 900})
             context.route(f"https://{DATA_HOST}/**", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(JOBS)))
-            context.route("https://marincountygov.github.io/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
+            context.route(SITES["marin-os"].rsplit("/", 2)[0] + "/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
             # The page's visit counter (the Marin Links tracker) is not under test: answer it locally, with the header a browser needs.
             def tracker(route):
                 is_script = route.request.url.split("?")[0].endswith(".js")
