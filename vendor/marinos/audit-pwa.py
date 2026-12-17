@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# An app runs this from vendor/marinos/, whose files must match the shell manifest: write no __pycache__ there.
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 from marin_errors import AssetError  # noqa: E402
 from marin_manifest import read_pwa  # noqa: E402

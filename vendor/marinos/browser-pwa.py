@@ -3,6 +3,7 @@
 
     python3 vendor/marinos/browser-pwa.py .                          # an app's own check (needs Playwright)
     python3 vendor/marinos/browser-pwa.py . --axe tests/vendor/axe-core/axe.min.js
+    python3 vendor/marinos/browser-pwa.py . --init-script tests/unlock.js   # runs in every page first, such as one that opens a password screen
 
 The app is served at /<repo>/ on this computer, as on a shared domain. The test:
   - opens the home page and waits for the shell's worker to take charge of it;
@@ -30,6 +31,8 @@ from threading import Thread
 from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
+# An app runs this from vendor/marinos/, whose files must match the shell manifest: write no __pycache__ there.
+sys.dont_write_bytecode = True
 for folder in (HERE, HERE.parent / "scripts"):
     sys.path.insert(0, str(folder))
 from marin_manifest import read_pwa  # noqa: E402
@@ -149,7 +152,7 @@ def check_messages(page, where: str) -> None:
     page.set_viewport_size(size)
 
 
-def run(app: Path, axe: Path | None = None) -> None:
+def run(app: Path, axe: Path | None = None, init_script: Path | None = None) -> None:
     from playwright.sync_api import sync_playwright
 
     app = app.resolve()
@@ -170,6 +173,9 @@ def run(app: Path, axe: Path | None = None) -> None:
         browser = pw.chromium.launch()
         context = browser.new_context(viewport={"width": 1280, "height": 900})
         context.set_default_timeout(20000)
+        # The app's own script for every page, before the page's scripts: for example one that opens a password screen.
+        if init_script is not None:
+            context.add_init_script(path=str(init_script.resolve()))
         # Only this computer: outside sites (the live catalog, data) are not part of this test.
         context.route("**/*", lambda route: route.continue_() if route.request.url.startswith("http://127.0.0.1") else route.abort())
         page = context.new_page()
@@ -270,8 +276,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("app", type=Path, help="The app's folder")
     parser.add_argument("--axe", type=Path, help="axe.min.js, to scan the messages")
+    parser.add_argument("--init-script", type=Path, help="a script run in every page before the page's own, such as one that opens a password screen")
     args = parser.parse_args()
-    run(args.app, args.axe)
+    run(args.app, args.axe, args.init_script)
 
 
 if __name__ == "__main__":
