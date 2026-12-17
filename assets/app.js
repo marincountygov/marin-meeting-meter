@@ -2160,7 +2160,6 @@
 
     window.addEventListener("beforeunload", () => {
       clearMeetingTimerInterval();
-      hideMeetingDropOverlay({ resumeIdle: false });
     });
   }
 

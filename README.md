@@ -34,6 +34,7 @@ The calculator uses published hourly pay-step values from the County job-class d
 - Export a meeting to a versioned JSON file and import it later with a file picker or drag and drop anywhere on the page.
 - Keep participant groups and calculator state in the current page session only unless the user explicitly exports a meeting file.
 - Cache only the public job-class dataset in browser `localStorage` for up to 12 hours.
+- Add to a phone, tablet or computer home screen, and open offline once it has been opened with a connection (App Shell `pwa:` with `offline: full`). The job-class data from data.marincounty.gov always comes from the network; the shell's worker never saves it.
 - Run without a backend or build process.
 
 ## Calculation
@@ -91,7 +92,7 @@ Users can import with the **Import meeting** button or drop one exported JSON fi
 
 ## Privacy and storage
 
-The app does not collect employee or contractor names or other personal information. Participant groups, meeting duration, timer state, and employer-cost percentage are not written to `localStorage`. Only the public job-class dataset may be cached locally for faster loading. Exported meeting files are created only when a user chooses **Export meeting** and remain on the user's device unless the user shares them.
+The app does not collect employee or contractor names or other personal information. Participant groups, meeting duration, timer state, and employer-cost percentage are not written to `localStorage`. Only the public job-class dataset may be cached locally for faster loading. The shell's worker (`sw.js`) saves a copy of the app's own pages, styles, scripts and icons so it opens offline; it saves nothing from other sites and no meeting details. Exported meeting files are created only when a user chooses **Export meeting** and remain on the user's device unless the user shares them.
 
 ## Run locally
 
