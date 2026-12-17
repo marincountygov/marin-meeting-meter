@@ -70,7 +70,6 @@ def slow_data(browser, base):
     context = browser.new_context(viewport={"width": 1200, "height": 900})
     context.route(f"https://{DATA_HOST}/**", lambda route: held.append(route))
     context.route(SITES["marin-os"].rsplit("/", 2)[0] + "/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
-    context.route("https://l.marinhhs.org/**", lambda route: route.fulfill(status=200, content_type="application/javascript", body=""))
     for query, mode in (("", "simple"), ("?calc=legit", "detailed")):
         page = context.new_page()
         page.goto(base + query)
@@ -159,12 +158,6 @@ def main():
             context = browser.new_context(color_scheme=scheme, viewport={"width": 1200, "height": 900})
             context.route(f"https://{DATA_HOST}/**", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(JOBS)))
             context.route(SITES["marin-os"].rsplit("/", 2)[0] + "/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
-            # The page's visit counter (the Marin Links tracker) is not under test: answer it locally, with the header a browser needs.
-            def tracker(route):
-                is_script = route.request.url.split("?")[0].endswith(".js")
-                route.fulfill(status=200, content_type="application/javascript" if is_script else "application/json",
-                              headers={"access-control-allow-origin": "*"}, body="" if is_script else "{}")
-            context.route("https://l.marinhhs.org/**", tracker)
             page = context.new_page()
             page.on("pageerror", lambda e: problems.append(str(e)))
             page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "ERR_" not in m.text and "Failed to load resource" not in m.text else None)

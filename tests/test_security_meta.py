@@ -27,8 +27,7 @@ class SecurityMetaTests(unittest.TestCase):
         csp, referrer = META.policies(CONFIG)
         self.assertEqual(csp, "; ".join(" ".join([k, *v]) for k, v in CONFIG["csp"]["directives"].items()))
         self.assertEqual(referrer, "strict-origin-when-cross-origin")
-        # Meeting Meter also loads the County's usage-tracking script from this one host.
-        self.assertEqual(CONFIG["csp"]["directives"]["script-src"], ["'self'", "https://l.marinhhs.org"])
+        self.assertEqual(CONFIG["csp"]["directives"]["script-src"], ["'self'"])
         self.assertEqual(CONFIG["csp"]["directives"]["style-src"], ["'self'"])
 
     def test_write_is_idempotent_and_limited_to_the_block(self):
