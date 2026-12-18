@@ -1,4 +1,4 @@
-// Marin App Shell 3.17.0: install, offline use and updates for one app (marin.yml pwa:).
+// Marin App Shell 3.20.0: install, offline use and updates for one app (marin.yml pwa:).
 // install.py writes this file as the app's sw.js. Do not edit sw.js: change pwa: in marin.yml and install the shell again.
 //
 // offline: none   no saved files; the worker only removes this app's old saved files.
@@ -16,7 +16,7 @@
 // Apps may share one web address, so every cache name starts with the repo name and a colon, and no other is touched.
 const CONFIG = {
   "repo": "marin-meeting-meter",
-  "version": "3.17.0-7f6d78b83935",
+  "version": "3.20.0-61ef239c041d",
   "mode": "full",
   "dataTypes": [
     "json",
@@ -33,14 +33,17 @@ const CONFIG = {
     "./",
     "assets/app.css",
     "assets/app.js",
+    "form.json",
     "marin.yml",
     "security.json",
+    "text.json",
     "vendor/fonts/Jost-wght.ttf",
     "vendor/fonts/open-sans/OpenSans-VariableFont_wdth,wght.woff2",
     "vendor/marinos/card.js",
     "vendor/marinos/marincharts.js",
     "vendor/marinos/marinos.css",
-    "vendor/marinos/marinos.js"
+    "vendor/marinos/marinos.js",
+    "vendor/marinos/text.json"
   ]
 };
 const PREFIX = `${CONFIG.repo}:`;

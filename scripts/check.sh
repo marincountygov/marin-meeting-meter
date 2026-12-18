@@ -51,6 +51,9 @@ python3 "$ROOT_DIR/vendor/marinos/audit-cards.py" "$ROOT_DIR" --fail
 python3 "$ROOT_DIR/vendor/marinos/audit-a11y.py" "$ROOT_DIR" --fail
 # Install and offline files (App Shell 3.16.0): sw.js, the manifest and icons must match marin.yml pwa: and the pages.
 python3 "$ROOT_DIR/vendor/marinos/audit-pwa.py" "$ROOT_DIR" --fail
+# Words come from text.json and fields from form.json (App Shell 3.20.0); the page must match them and hold no typed words.
+python3 "$ROOT_DIR/vendor/marinos/build-text.py" "$ROOT_DIR" --check
+python3 "$ROOT_DIR/vendor/marinos/audit-text.py" "$ROOT_DIR" --fail
 
 if command -v node >/dev/null 2>&1; then
   node --check "$ROOT_DIR/vendor/marinos/marinos.js"

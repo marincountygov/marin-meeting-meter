@@ -16,12 +16,13 @@
   const STEP_NUMBERS = [1, 2, 3, 4, 5];
   const PERSONNEL_GROUP_TYPE = "personnel";
   const NON_PERSONNEL_GROUP_TYPE = "non-personnel";
+  // The id goes into an exported meeting file; the label comes from text.json.
   const NON_PERSONNEL_DESCRIPTIONS = [
-    { id: "facilitator", label: "Facilitator" },
-    { id: "consultant", label: "Consultant" },
-    { id: "vendor-staff", label: "Vendor staff" },
-    { id: "other-non-personnel", label: "Other non-personnel" }
-  ];
+    { id: "facilitator", key: "page.description.facilitator" },
+    { id: "consultant", key: "page.description.consultant" },
+    { id: "vendor-staff", key: "page.description.vendorStaff" },
+    { id: "other-non-personnel", key: "page.description.other" }
+  ].map((description) => ({ ...description, label: marinText(description.key) }));
 
   let nextMeetingGroupId = 1;
   let meetingTimerIntervalId = null;
@@ -66,7 +67,6 @@
     meetingDurationHours: document.querySelector("#meeting-duration-hours"),
     meetingDurationMinutes: document.querySelector("#meeting-duration-minutes"),
     employerCostPercent: document.querySelector("#employer-cost-percent"),
-    employerCostCalloutPercent: document.querySelector("#employer-cost-callout-percent"),
     meetingTimerDisplay: document.querySelector("#meeting-timer-display"),
     meetingTimerStatus: document.querySelector("#meeting-timer-status"),
     meetingTimerStart: document.querySelector("#meeting-timer-start"),
@@ -90,12 +90,8 @@
     simpleAttendees: document.querySelector("#simple-attendees"),
     simpleDistributionSlider: document.querySelector("#simple-distribution-slider"),
     simpleBlendedRate: document.querySelector("#simple-blended-rate"),
-    simpleInfoToggle: document.querySelector("#simple-info-toggle"),
-    simpleInfoPanel: document.querySelector("#simple-info-panel"),
     meetingSimpleParticipants: document.querySelector("#meeting-simple-participants"),
-    meetingDetailedParticipants: document.querySelector("#meeting-detailed-participants"),
-    employerInfoToggle: document.querySelector("#employer-info-toggle"),
-    employerInfoPanel: document.querySelector("#employer-info-panel")
+    meetingDetailedParticipants: document.querySelector("#meeting-detailed-participants")
   };
 
   function isDetailedMode() {
@@ -217,6 +213,10 @@
     return Math.max(0, number);
   }
 
+  function perHour(value) {
+    return marinText("page.perHour", { amount: formatCurrency(value) });
+  }
+
   function formatPercent(value) {
     return nonNegativeNumber(value, 0).toLocaleString(undefined, {
       maximumFractionDigits: 2
@@ -231,7 +231,7 @@
   }
 
   function normalizeRecord(row, index) {
-    const title = clean(row.title) || `Untitled job class ${index + 1}`;
+    const title = clean(row.title) || marinText("page.untitledClass", { number: index + 1 });
     const jobClassCode = clean(row.job_class_code);
     const steps = buildSteps(row);
     const hourlyValues = steps.filter((step) => step.hourly > 0).map((step) => step.hourly);
@@ -323,7 +323,7 @@
   function meetingClassificationLabel(record) {
     if (!record) return "";
     return record.job_class_code
-      ? `${record.title} — Class ${record.job_class_code}`
+      ? marinText("page.classification.title", { title: record.title, code: record.job_class_code })
       : record.title;
   }
 
@@ -517,25 +517,23 @@
     const minutes = totalMinutes % 60;
     const parts = [];
 
-    if (hours) parts.push(`${hours.toLocaleString()} ${hours === 1 ? "hour" : "hours"}`);
-    if (minutes) parts.push(`${minutes} ${minutes === 1 ? "minute" : "minutes"}`);
-    return parts.length ? parts.join(" ") : "0 minutes";
+    if (hours) parts.push(marinText("page.hours", { count: hours }));
+    if (minutes) parts.push(marinText("page.minutes", { count: minutes }));
+    return parts.length ? parts.join(" ") : marinText("page.minutes", { count: 0 });
   }
 
   function meetingDurationDisplay(totals) {
     return state.meeting.mode === "live"
-      ? `${formatTimer(totals.durationMs)} elapsed`
+      ? marinText("page.elapsed", { time: formatTimer(totals.durationMs) })
       : formatDurationWords(totals.durationMs);
   }
 
   function meetingClassOptionHtml(group, record, index) {
     const optionId = `meeting-class-option-${group.id}-${index}`;
-    const code = record.job_class_code
-      ? `Class ${record.job_class_code}`
-      : "Class code not published";
+    const code = meetingClassCode(record);
     const hourlyRange = record.min_hourly && record.max_hourly
-      ? `${formatCurrency(record.min_hourly)} to ${formatCurrency(record.max_hourly)} per hour`
-      : "Published hourly steps available";
+      ? marinText("page.classification.range", { min: formatCurrency(record.min_hourly), max: formatCurrency(record.max_hourly) })
+      : marinText("page.classification.anyRange");
 
     return `
       <button type="button" id="${escapeAttr(optionId)}" class="meeting-class-option" role="option" tabindex="-1" aria-selected="${group.recordId === record._id ? "true" : "false"}" data-action="select-meeting-class" data-group-id="${escapeAttr(group.id)}" data-record-id="${escapeAttr(record._id)}">
@@ -547,47 +545,46 @@
   // Pay rates come from the County's open data, which can take several seconds. The calculator is usable meanwhile;
   // anything that needs a rate says it is loading or shows a dash, never a zero that looks like an answer.
   const ratesPending = () => !state.records.length;
-  const LOADING_TEXT = "Loading Meeting Meter…";
+  const LOADING_TEXT = marinText("page.loading");
+
+  function meetingClassCode(record) {
+    return record.job_class_code
+      ? marinText("page.classification.code", { code: record.job_class_code })
+      : marinText("page.classification.noCode");
+  }
 
   function meetingClassOptionsContentHtml(group) {
     if (ratesPending()) return `<p class="meeting-class-options__empty">${LOADING_TEXT}</p>`;
     const options = meetingSearchOptions(group.query);
     const optionsHtml = options.length
       ? options.map((record, index) => meetingClassOptionHtml(group, record, index)).join("")
-      : `<p class="meeting-class-options__empty">${group.query ? "No matching classifications with published hourly rates." : "No classifications are available."}</p>`;
+      : `<p class="meeting-class-options__empty">${escapeHtml(marinText(group.query ? "empty.classificationMatches" : "empty.classifications"))}</p>`;
     const limitNote = options.length === MEETING_CLASS_OPTION_LIMIT
-      ? `<p class="meeting-class-options__note">Showing the first ${MEETING_CLASS_OPTION_LIMIT} ${group.query ? "matches" : "classifications"}. Type more to narrow the list.</p>`
+      ? `<p class="meeting-class-options__note">${escapeHtml(marinText(group.query ? "page.classification.firstMatches" : "page.classification.first", { count: MEETING_CLASS_OPTION_LIMIT }))}</p>`
       : "";
     return `${optionsHtml}${limitNote}`;
   }
 
   function meetingClassDropdownHtml(group) {
     const isOpen = state.meeting.openGroupId === group.id;
-    return `<div id="meeting-class-options-${escapeAttr(group.id)}" class="meeting-class-options" role="listbox" aria-label="Classification options" ${isOpen ? "" : "hidden"}>${meetingClassOptionsContentHtml(group)}</div>`;
+    return `<div id="meeting-class-options-${escapeAttr(group.id)}" class="meeting-class-options" role="listbox" aria-label="${escapeAttr(marinText("page.classification.options"))}" ${isOpen ? "" : "hidden"}>${meetingClassOptionsContentHtml(group)}</div>`;
   }
 
   function meetingStepOptionsHtml(group) {
     const record = meetingRecordById(group.recordId);
     const steps = meetingAvailableSteps(record);
-    if (!steps.length) return '<option value="">Select a classification first</option>';
+    if (!steps.length) return `<option value="">${escapeHtml(marinText("form.step.first"))}</option>`;
 
     return steps
-      .map((step) => `<option value="${step.step}" ${Number(group.step) === step.step ? "selected" : ""}>Step ${step.step} — ${escapeHtml(formatCurrency(step.hourly))}/hr</option>`)
+      .map((step) => `<option value="${step.step}" ${Number(group.step) === step.step ? "selected" : ""}>${escapeHtml(marinText("form.step.option", { step: step.step, rate: formatCurrency(step.hourly) }))}</option>`)
       .join("");
   }
 
   function meetingGroupHelpText(group, record) {
     if (ratesPending()) return LOADING_TEXT;
-    if (record) {
-      const code = record.job_class_code
-        ? `Class ${record.job_class_code}`
-        : "Class code not published";
-      return `${code} selected. Choose another classification by typing in the field.`;
-    }
-    if (group.query) {
-      return "Select a classification from the available results. Unmatched text is not included in the estimate.";
-    }
-    return "Search by title or class code. Only classifications with a published hourly rate are available.";
+    if (record) return marinText("page.classification.selected", { code: meetingClassCode(record) });
+    if (group.query) return marinText("page.classification.unmatched");
+    return marinText("page.classification.help");
   }
 
   function meetingNonPersonnelDescriptionOptionHtml(group, description) {
@@ -604,22 +601,18 @@
         group,
         description
       )).join("")
-      : `<p class="meeting-class-options__empty">No matching descriptions. Clear the field to see all options.</p>`;
+      : `<p class="meeting-class-options__empty">${escapeHtml(marinText("empty.descriptions"))}</p>`;
   }
 
   function meetingNonPersonnelDescriptionDropdownHtml(group) {
     const isOpen = state.meeting.openGroupId === group.id;
-    return `<div id="meeting-description-options-${escapeAttr(group.id)}" class="meeting-class-options" role="listbox" aria-label="Non-personnel description options" ${isOpen ? "" : "hidden"}>${meetingNonPersonnelDescriptionOptionsContentHtml(group)}</div>`;
+    return `<div id="meeting-description-options-${escapeAttr(group.id)}" class="meeting-class-options" role="listbox" aria-label="${escapeAttr(marinText("page.description.options"))}" ${isOpen ? "" : "hidden"}>${meetingNonPersonnelDescriptionOptionsContentHtml(group)}</div>`;
   }
 
   function meetingNonPersonnelDescriptionHelpText(group, description) {
-    if (description) {
-      return `${description.label} selected. Choose another description by typing in the field.`;
-    }
-    if (group.descriptionQuery) {
-      return "Select a description from the available results, or clear the field. A description is optional.";
-    }
-    return "Optional. Choose Facilitator, Consultant, Vendor staff, or Other non-personnel.";
+    if (description) return marinText("page.description.selected", { description: description.label });
+    if (group.descriptionQuery) return marinText("page.description.unmatched");
+    return marinText("page.description.help");
   }
 
   function meetingGroupHeading(group, index) {
@@ -628,9 +621,7 @@
       .filter((candidate) => (
         isNonPersonnelGroup(candidate) === isNonPersonnelGroup(group)
       )).length;
-    return isNonPersonnelGroup(group)
-      ? `Non-personnel group ${groupNumber}`
-      : `Participant group ${groupNumber}`;
+    return marinText(isNonPersonnelGroup(group) ? "page.group.nonPersonnel" : "page.group.personnel", { number: groupNumber });
   }
 
   function meetingGroupCanBeRemoved(group) {
@@ -667,35 +658,35 @@
       <article class="meeting-participant-group" data-meeting-group="${escapeAttr(group.id)}">
         <div class="meeting-participant-group__header">
           <h3>${escapeHtml(heading)}</h3>
-          <button type="button" class="action-button is-danger meeting-remove-group" data-icon="trash" data-action="remove-meeting-group" data-group-id="${escapeAttr(group.id)}" ${canRemove ? "" : "disabled"} aria-label="Remove ${escapeAttr(heading.toLocaleLowerCase())}">Remove</button>
+          <button type="button" class="action-button is-danger meeting-remove-group" data-icon="trash" data-action="remove-meeting-group" data-group-id="${escapeAttr(group.id)}" ${canRemove ? "" : "disabled"} aria-label="${escapeAttr(marinText("action.removeGroup", { group: heading.toLocaleLowerCase() }))}">${escapeHtml(marinText("action.remove"))}</button>
         </div>
         <div class="meeting-participant-fields">
           <div class="meeting-participant-field meeting-participant-field--classification">
-            <label for="${escapeAttr(inputId)}">Classification</label>
+            <label for="${escapeAttr(inputId)}">${escapeHtml(marinText("form.classification.label"))}</label>
             <div class="meeting-class-combobox">
-              <input id="${escapeAttr(inputId)}" type="search" autocomplete="off" spellcheck="false" value="${escapeAttr(group.query)}" placeholder="Search title or class code..." role="combobox" aria-autocomplete="list" aria-expanded="${isOpen ? "true" : "false"}" aria-controls="meeting-class-options-${escapeAttr(group.id)}" aria-describedby="${escapeAttr(helpId)}" data-meeting-class-input data-group-id="${escapeAttr(group.id)}">
+              <input id="${escapeAttr(inputId)}" type="search" autocomplete="off" spellcheck="false" value="${escapeAttr(group.query)}" placeholder="${escapeAttr(marinText("form.classification.placeholder"))}" role="combobox" aria-autocomplete="list" aria-expanded="${isOpen ? "true" : "false"}" aria-controls="meeting-class-options-${escapeAttr(group.id)}" aria-describedby="${escapeAttr(helpId)}" data-meeting-class-input data-group-id="${escapeAttr(group.id)}">
               ${meetingClassDropdownHtml(group)}
             </div>
             <p id="${escapeAttr(helpId)}" class="app-help-text meeting-class-help">${escapeHtml(meetingGroupHelpText(group, record))}</p>
           </div>
 
-          <label class="meeting-participant-field meeting-participant-field--step" for="${escapeAttr(stepId)}">Pay step
+          <label class="meeting-participant-field meeting-participant-field--step" for="${escapeAttr(stepId)}">${escapeHtml(marinText("form.step.label"))}
             <select id="${escapeAttr(stepId)}" data-meeting-step data-group-id="${escapeAttr(group.id)}" ${record ? "" : "disabled"}>
               ${meetingStepOptionsHtml(group)}
             </select>
           </label>
 
-          <label class="meeting-participant-field meeting-participant-field--people" for="${escapeAttr(peopleId)}">People
+          <label class="meeting-participant-field meeting-participant-field--people" for="${escapeAttr(peopleId)}">${escapeHtml(marinText("form.people.label"))}
             <input id="${escapeAttr(peopleId)}" type="number" inputmode="numeric" min="1" max="999" step="1" value="${Math.max(1, people || 1)}" data-meeting-people data-group-id="${escapeAttr(group.id)}">
           </label>
 
           <div class="meeting-participant-field meeting-calculated-field meeting-calculated-field--rate">
-            <span class="meeting-field-label">Hourly salary rate</span>
-            <output id="meeting-hourly-${escapeAttr(group.id)}">${escapeHtml(formatCurrency(rate))}/hour</output>
+            <span class="meeting-field-label">${escapeHtml(marinText("page.group.hourly"))}</span>
+            <output id="meeting-hourly-${escapeAttr(group.id)}">${escapeHtml(perHour(rate))}</output>
           </div>
 
           <div class="meeting-participant-field meeting-calculated-field meeting-calculated-field--cost">
-            <span class="meeting-field-label">Salary cost for meeting</span>
+            <span class="meeting-field-label">${escapeHtml(marinText("page.group.salary"))}</span>
             <output id="meeting-group-cost-${escapeAttr(group.id)}">${escapeHtml(formatCurrency(salaryCost))}</output>
           </div>
         </div>
@@ -721,28 +712,28 @@
       <article class="meeting-participant-group meeting-participant-group--non-personnel" data-meeting-group="${escapeAttr(group.id)}" data-meeting-group-type="non-personnel">
         <div class="meeting-participant-group__header">
           <h3>${escapeHtml(heading)}</h3>
-          <button type="button" class="action-button is-danger meeting-remove-group" data-icon="trash" data-action="remove-meeting-group" data-group-id="${escapeAttr(group.id)}" aria-label="Remove ${escapeAttr(heading.toLocaleLowerCase())}">Remove</button>
+          <button type="button" class="action-button is-danger meeting-remove-group" data-icon="trash" data-action="remove-meeting-group" data-group-id="${escapeAttr(group.id)}" aria-label="${escapeAttr(marinText("action.removeGroup", { group: heading.toLocaleLowerCase() }))}">${escapeHtml(marinText("action.remove"))}</button>
         </div>
         <div class="meeting-participant-fields meeting-participant-fields--non-personnel">
           <div class="meeting-participant-field meeting-participant-field--classification">
-            <label for="${escapeAttr(inputId)}">Description (optional)</label>
+            <label for="${escapeAttr(inputId)}">${escapeHtml(marinText("form.description.label"))}</label>
             <div class="meeting-class-combobox">
-              <input id="${escapeAttr(inputId)}" type="search" autocomplete="off" spellcheck="false" value="${escapeAttr(group.descriptionQuery)}" placeholder="Type to filter descriptions..." role="combobox" aria-autocomplete="list" aria-expanded="${isOpen ? "true" : "false"}" aria-controls="meeting-description-options-${escapeAttr(group.id)}" aria-describedby="${escapeAttr(helpId)}" data-meeting-description-input data-group-id="${escapeAttr(group.id)}">
+              <input id="${escapeAttr(inputId)}" type="search" autocomplete="off" spellcheck="false" value="${escapeAttr(group.descriptionQuery)}" placeholder="${escapeAttr(marinText("form.description.placeholder"))}" role="combobox" aria-autocomplete="list" aria-expanded="${isOpen ? "true" : "false"}" aria-controls="meeting-description-options-${escapeAttr(group.id)}" aria-describedby="${escapeAttr(helpId)}" data-meeting-description-input data-group-id="${escapeAttr(group.id)}">
               ${meetingNonPersonnelDescriptionDropdownHtml(group)}
             </div>
             <p id="${escapeAttr(helpId)}" class="app-help-text meeting-class-help">${escapeHtml(meetingNonPersonnelDescriptionHelpText(group, description))}</p>
           </div>
 
-          <label class="meeting-participant-field meeting-participant-field--non-personnel-rate" for="${escapeAttr(rateId)}">Hourly rate per person
+          <label class="meeting-participant-field meeting-participant-field--non-personnel-rate" for="${escapeAttr(rateId)}">${escapeHtml(marinText("form.rate.label"))}
             <input id="${escapeAttr(rateId)}" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeAttr(rateValue)}" placeholder="0.00" data-meeting-non-personnel-rate data-group-id="${escapeAttr(group.id)}">
           </label>
 
-          <label class="meeting-participant-field meeting-participant-field--people" for="${escapeAttr(peopleId)}">People
+          <label class="meeting-participant-field meeting-participant-field--people" for="${escapeAttr(peopleId)}">${escapeHtml(marinText("form.people.label"))}
             <input id="${escapeAttr(peopleId)}" type="number" inputmode="numeric" min="1" max="999" step="1" value="${Math.max(1, people || 1)}" data-meeting-people data-group-id="${escapeAttr(group.id)}">
           </label>
 
           <div class="meeting-participant-field meeting-calculated-field meeting-calculated-field--cost meeting-calculated-field--non-personnel-cost">
-            <span class="meeting-field-label">Non-personnel cost for meeting</span>
+            <span class="meeting-field-label">${escapeHtml(marinText("page.group.nonPersonnelCost"))}</span>
             <output id="meeting-group-cost-${escapeAttr(group.id)}">${escapeHtml(formatCurrency(nonPersonnelCost))}</output>
           </div>
         </div>
@@ -825,11 +816,11 @@
     if (el.meetingTimerPause) el.meetingTimerPause.hidden = status !== "running";
     if (el.meetingTimerResume) el.meetingTimerResume.hidden = status !== "paused";
     if (el.meetingTimerStatus) {
-      el.meetingTimerStatus.textContent = status === "running"
-        ? "Running"
+      el.meetingTimerStatus.textContent = marinText(status === "running"
+        ? "page.timer.running"
         : status === "paused"
-          ? "Paused"
-          : "Not started";
+          ? "page.timer.paused"
+          : "page.timer.idle");
     }
   }
 
@@ -845,16 +836,13 @@
       el.meetingDurationSummary.textContent = meetingDurationDisplay(totals);
     }
     if (el.meetingHourlyTotal) {
-      el.meetingHourlyTotal.textContent = `${formatCurrency(totals.combinedHourlyRate)}/hour`;
+      el.meetingHourlyTotal.textContent = perHour(totals.combinedHourlyRate);
     }
     if (el.meetingSalaryCost) {
       el.meetingSalaryCost.textContent = formatCurrency(totals.salaryCost);
     }
     if (el.meetingEmployerCostLabel) {
-      el.meetingEmployerCostLabel.textContent = `Estimated employer costs (${percentLabel}%)`;
-    }
-    if (el.employerCostCalloutPercent) {
-      el.employerCostCalloutPercent.textContent = `${percentLabel}%`;
+      el.meetingEmployerCostLabel.textContent = marinText("page.summary.employer", { percent: percentLabel });
     }
     if (el.meetingEmployerCost) {
       el.meetingEmployerCost.textContent = formatCurrency(totals.employerCost);
@@ -874,7 +862,7 @@
       }
       const { baseRate } = getSimpleEstimateRates();
       if (el.simpleBlendedRate) {
-        el.simpleBlendedRate.textContent = `${formatCurrency(baseRate)}/hour`;
+        el.simpleBlendedRate.textContent = perHour(baseRate);
       }
     } else {
       state.meeting.groups.forEach((group) => {
@@ -883,7 +871,7 @@
         const cost = rate * people * totals.durationHours;
         const rateOutput = document.querySelector(`#meeting-hourly-${group.id}`);
         const costOutput = document.querySelector(`#meeting-group-cost-${group.id}`);
-        if (rateOutput) rateOutput.textContent = `${formatCurrency(rate)}/hour`;
+        if (rateOutput) rateOutput.textContent = perHour(rate);
         if (costOutput) costOutput.textContent = formatCurrency(cost);
       });
     }
@@ -1004,7 +992,7 @@
       }
       const { baseRate } = getSimpleEstimateRates();
       if (el.simpleBlendedRate) {
-        el.simpleBlendedRate.textContent = `${formatCurrency(baseRate)}/hour`;
+        el.simpleBlendedRate.textContent = perHour(baseRate);
       }
     }
     renderMeetingModeControls();
@@ -1038,9 +1026,9 @@
     renderMeetingParticipantRows({ focusSelector: `#meeting-step-${group.id}` });
 
     const stepMessage = group.step === 5
-      ? "Step 5 selected by default."
-      : `Step ${group.step} selected because it is the highest published step.`;
-    setLiveStatus(`${record.title} added to the meeting estimate. ${stepMessage}`);
+      ? marinText("status.stepDefault")
+      : marinText("status.stepHighest", { step: group.step });
+    setLiveStatus(marinText("status.added", { title: record.title, step: stepMessage }));
   }
 
   function selectMeetingNonPersonnelDescription(groupId, descriptionId) {
@@ -1055,7 +1043,7 @@
     renderMeetingParticipantRows({
       focusSelector: `#meeting-non-personnel-rate-${group.id}`
     });
-    setLiveStatus(`${description.label} selected for the non-personnel group.`);
+    setLiveStatus(marinText("status.descriptionChosen", { description: description.label }));
   }
 
   function addNonPersonnelGroup() {
@@ -1066,7 +1054,7 @@
     renderMeetingParticipantRows({
       focusSelector: `#meeting-description-input-${group.id}`
     });
-    setLiveStatus("Non-personnel group added at the top.");
+    setLiveStatus(marinText("status.nonPersonnelAdded"));
   }
 
   function removeMeetingGroup(groupId) {
@@ -1085,7 +1073,7 @@
         ? `#${meetingGroupInputId(nextGroup)}`
         : "#add-non-personnel-group"
     });
-    setLiveStatus("Participant group removed.");
+    setLiveStatus(marinText("status.groupRemoved"));
   }
 
   function initializeMeetingIdleTargets() {
@@ -1206,7 +1194,7 @@
     startMeetingTimerInterval();
     renderMeetingSummary();
     scheduleMeetingIdleMode();
-    setLiveStatus("Live meeting timer started.");
+    setLiveStatus(marinText("status.timerStarted"));
   }
 
   function pauseMeetingTimer({ announce = true } = {}) {
@@ -1217,7 +1205,7 @@
     clearMeetingTimerInterval();
     stopMeetingIdleMode();
     renderMeetingSummary();
-    if (announce) setLiveStatus("Live meeting timer paused.");
+    if (announce) setLiveStatus(marinText("status.timerPaused"));
   }
 
   function resumeMeetingTimer() {
@@ -1227,7 +1215,7 @@
     startMeetingTimerInterval();
     renderMeetingSummary();
     scheduleMeetingIdleMode();
-    setLiveStatus("Live meeting timer resumed.");
+    setLiveStatus(marinText("status.timerResumed"));
   }
 
   function resetMeetingTimer() {
@@ -1237,7 +1225,7 @@
     state.meeting.startedAt = null;
     stopMeetingIdleMode();
     renderMeetingSummary();
-    setLiveStatus("Live meeting timer reset.");
+    setLiveStatus(marinText("status.timerReset"));
   }
 
   function setMeetingMode(mode) {
@@ -1250,11 +1238,7 @@
     stopMeetingIdleMode();
     renderMeetingModeControls();
     renderMeetingSummary();
-    setLiveStatus(
-      mode === "live"
-        ? "Live timer mode selected."
-        : "Set duration mode selected."
-    );
+    setLiveStatus(marinText(mode === "live" ? "status.liveMode" : "status.durationMode"));
   }
 
   function resetMeetingCalculator() {
@@ -1279,71 +1263,71 @@
     renderMeetingCalculator({
       focusSelector: isDetailedMode() ? `#meeting-class-input-${state.meeting.groups[0].id}` : "#simple-attendees"
     });
-    setLiveStatus("Meeting cost calculator reset.");
+    setLiveStatus(marinText("status.reset"));
   }
 
   function buildMeetingSummaryText() {
     const totals = calculateMeetingTotals();
-    const mode = state.meeting.mode === "live" ? "Live timer" : "Set duration";
+    const mode = marinText(state.meeting.mode === "live" ? "form.mode.live.label" : "form.mode.duration.label");
     const duration = state.meeting.mode === "live"
       ? formatTimer(totals.durationMs)
       : formatDurationWords(totals.durationMs);
-    const percentLabel = formatPercent(totals.employerPercent);
+    const percent = formatPercent(totals.employerPercent);
+    const heading = [
+      marinText("page.copy.title"),
+      "",
+      marinText("page.copy.mode", { mode }),
+      marinText("page.copy.duration", { duration }),
+      marinText("page.copy.attendees", { count: totals.attendees }),
+      ""
+    ];
+    const employer = marinText("page.copy.employer", { percent, amount: formatCurrency(totals.employerCost) });
+    const total = marinText("page.copy.total", { amount: formatCurrency(totals.totalCost) });
 
     if (!isDetailedMode()) {
       const { baseRate } = getSimpleEstimateRates();
       return [
-        "Meeting Cost Estimate",
+        ...heading,
+        marinText("page.copy.blended", { rate: formatCurrency(baseRate) }),
+        marinText("page.copy.salary", { amount: formatCurrency(totals.salaryCost) }),
+        employer,
+        total,
         "",
-        `Mode: ${mode}`,
-        `Duration: ${duration}`,
-        `Attendees: ${totals.attendees}`,
-        "",
-        `Blended base hourly rate: ${formatCurrency(baseRate)}/hour per attendee`,
-        `Salary cost: ${formatCurrency(totals.salaryCost)}`,
-        `Estimated employer costs (${percentLabel}%): ${formatCurrency(totals.employerCost)}`,
-        `Estimated total meeting cost: ${formatCurrency(totals.totalCost)}`,
-        "",
-        "Assumptions: Simple Estimate Mode derives blended rates using the 15th and 85th percentiles of published County job classes based on the selected staff level distribution. Employer costs default to 138% of salary cost."
+        marinText("page.copy.simpleAssumptions")
       ].join("\n");
     }
 
     const participantLines = totals.groups.map((item) => {
       if (item.type === NON_PERSONNEL_GROUP_TYPE) {
-        const description = item.description?.label || "Non-personnel";
-        return `- ${item.people} × ${description} — ${formatCurrency(item.rate)}/hour each — ${formatCurrency(item.nonPersonnelCost)} non-personnel cost`;
+        return marinText("page.copy.nonPersonnelLine", {
+          people: item.people,
+          description: item.description?.label || marinText("page.copy.nonPersonnelDefault"),
+          rate: formatCurrency(item.rate),
+          amount: formatCurrency(item.nonPersonnelCost)
+        });
       }
-
-      const {
-        group,
-        record,
+      const { group, record, people, rate, salaryCost } = item;
+      return marinText("page.copy.personnelLine", {
         people,
-        rate,
-        salaryCost
-      } = item;
-      const classCode = record.job_class_code
-        ? ` (Class ${record.job_class_code})`
-        : "";
-      return `- ${people} × ${record.title}${classCode}, Step ${group.step} — ${formatCurrency(rate)}/hour each — ${formatCurrency(salaryCost)} salary cost`;
+        classification: meetingClassificationLabel(record),
+        step: group.step,
+        rate: formatCurrency(rate),
+        amount: formatCurrency(salaryCost)
+      });
     });
 
     return [
-      "Meeting Cost Estimate",
-      "",
-      `Mode: ${mode}`,
-      `Duration: ${duration}`,
-      `Attendees: ${totals.attendees}`,
-      "",
-      "Participants",
+      ...heading,
+      marinText("page.copy.participants"),
       ...participantLines,
       "",
-      `Combined hourly salary rate: ${formatCurrency(totals.combinedHourlyRate)}/hour`,
-      `Salary cost: ${formatCurrency(totals.salaryCost)}`,
-      `Estimated employer costs (${percentLabel}%): ${formatCurrency(totals.employerCost)}`,
-      `Non-personnel cost: ${formatCurrency(totals.nonPersonnelCost)}`,
-      `Estimated total meeting cost: ${formatCurrency(totals.totalCost)}`,
+      marinText("page.copy.hourly", { rate: formatCurrency(totals.combinedHourlyRate) }),
+      marinText("page.copy.salary", { amount: formatCurrency(totals.salaryCost) }),
+      employer,
+      marinText("page.copy.nonPersonnel", { amount: formatCurrency(totals.nonPersonnelCost) }),
+      total,
       "",
-      "Assumptions: County personnel pay rates default to Step 5 when available; the selected steps are shown above. If Step 5 is not published, the highest available step is used. Employer costs are a planning estimate and default to 138% of County personnel salary cost. Employer costs are not applied to manually entered non-personnel rates."
+      marinText("page.copy.assumptions")
     ].join("\n");
   }
 
@@ -1433,9 +1417,8 @@
     marinDownload({ content: `${JSON.stringify(payload, null, 2)}\n`, name: filename });
 
     const count = payload.meeting.participants.length;
-    const groupLabel = count === 1 ? "participant group" : "participant groups";
-    setMeetingFileStatus(`Exported ${count} ${groupLabel} to ${filename}.`);
-    setLiveStatus(`Meeting exported with ${count} ${groupLabel}.`);
+    setMeetingFileStatus(marinText("status.exportedFile", { count, name: filename }));
+    setLiveStatus(marinText("status.exported", { count }));
   }
 
   function isObjectRecord(value) {
@@ -1444,27 +1427,27 @@
 
   function importedInteger(value, minimum, maximum, label) {
     if (typeof value !== "number" || !Number.isInteger(value) || value < minimum || value > maximum) {
-      throw new Error(`${label} must be a whole number from ${minimum} to ${maximum}.`);
+      throw new Error(marinText("error.import.wholeNumber", { name: label, min: minimum, max: maximum }));
     }
     return value;
   }
 
   function importedNonNegativeNumber(value, label) {
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-      throw new Error(`${label} must be zero or a positive number.`);
+      throw new Error(marinText("error.import.notNegative", { name: label }));
     }
     return value;
   }
 
   function importedClassificationRecord(classification, participantNumber) {
     if (!isObjectRecord(classification)) {
-      throw new Error(`Participant group ${participantNumber} is missing its classification.`);
+      throw new Error(marinText("error.import.noClassification", { number: participantNumber }));
     }
 
     const jobClassCode = clean(classification.jobClassCode);
     const title = clean(classification.title);
     if (!jobClassCode && !title) {
-      throw new Error(`Participant group ${participantNumber} is missing its classification.`);
+      throw new Error(marinText("error.import.noClassification", { number: participantNumber }));
     }
 
     const availableRecords = state.records.filter(
@@ -1486,12 +1469,12 @@
 
     if (!matches.length) {
       const label = jobClassCode
-        ? `${title || "Classification"} (Class ${jobClassCode})`
+        ? marinText("error.import.classificationName", { title: title || marinText("error.import.classificationDefault"), code: jobClassCode })
         : title;
-      throw new Error(`Participant group ${participantNumber} uses ${label}, which is not available in the current County dataset.`);
+      throw new Error(marinText("error.import.classificationGone", { number: participantNumber, classification: label }));
     }
     if (matches.length > 1) {
-      throw new Error(`Participant group ${participantNumber} does not identify a unique County classification.`);
+      throw new Error(marinText("error.import.notUnique", { number: participantNumber }));
     }
     return matches[0];
   }
@@ -1499,14 +1482,14 @@
   function importedMeetingGroup(participant, index) {
     const participantNumber = index + 1;
     if (!isObjectRecord(participant)) {
-      throw new Error(`Participant group ${participantNumber} is not valid.`);
+      throw new Error(marinText("error.import.groupInvalid", { number: participantNumber }));
     }
 
     const people = importedInteger(
       participant.people,
       1,
       999,
-      `People in participant group ${participantNumber}`
+      marinText("error.import.people", { number: participantNumber })
     );
 
     if (participant.type === PERSONNEL_GROUP_TYPE) {
@@ -1518,10 +1501,10 @@
         participant.step,
         1,
         5,
-        `Pay step in participant group ${participantNumber}`
+        marinText("error.import.step", { number: participantNumber })
       );
       if (!meetingAvailableSteps(record).some((item) => item.step === step)) {
-        throw new Error(`Participant group ${participantNumber} uses Step ${step}, which is not published for ${record.title}.`);
+        throw new Error(marinText("error.import.stepGone", { number: participantNumber, step, title: record.title }));
       }
 
       const group = createMeetingGroup();
@@ -1538,7 +1521,7 @@
         ? nonPersonnelDescriptionById(descriptionId)
         : null;
       if (descriptionId && !description) {
-        throw new Error(`Participant group ${participantNumber} uses an unsupported non-personnel description.`);
+        throw new Error(marinText("error.import.description", { number: participantNumber }));
       }
 
       const group = createMeetingGroup(NON_PERSONNEL_GROUP_TYPE);
@@ -1546,72 +1529,72 @@
       group.descriptionQuery = description?.label || "";
       group.hourlyRate = importedNonNegativeNumber(
         participant.hourlyRate,
-        `Hourly rate in participant group ${participantNumber}`
+        marinText("error.import.rate", { number: participantNumber })
       );
       group.people = people;
       return group;
     }
 
-    throw new Error(`Participant group ${participantNumber} has an unsupported participant type.`);
+    throw new Error(marinText("error.import.type", { number: participantNumber }));
   }
 
   function parseMeetingImport(payload) {
     if (!isObjectRecord(payload)) {
-      throw new Error("The file does not contain a meeting calculation.");
+      throw new Error(marinText("error.import.notMeeting"));
     }
     if (payload.format !== MEETING_FILE_FORMAT) {
-      throw new Error("The file was not exported by Meeting Meter.");
+      throw new Error(marinText("error.import.notOurs"));
     }
     if (payload.version !== MEETING_FILE_VERSION) {
-      throw new Error(`Meeting file version ${payload.version ?? "unknown"} is not supported.`);
+      throw new Error(marinText("error.import.version", { version: payload.version ?? marinText("error.import.unknownVersion") }));
     }
     if (!isObjectRecord(payload.meeting)) {
-      throw new Error("The meeting file is missing its meeting data.");
+      throw new Error(marinText("error.import.noMeeting"));
     }
 
     const source = payload.meeting;
     if (!["duration", "live"].includes(source.mode)) {
-      throw new Error("The meeting file has an unsupported calculation mode.");
+      throw new Error(marinText("error.import.mode"));
     }
     if (!isObjectRecord(source.plannedDuration)) {
-      throw new Error("The meeting file is missing its planned duration.");
+      throw new Error(marinText("error.import.noDuration"));
     }
     const simpleEstimate = isObjectRecord(source.simpleEstimate) ? {
-      attendees: importedInteger(source.simpleEstimate.attendees, 1, 9999, "Simple estimate attendees"),
-      distribution: importedInteger(source.simpleEstimate.distribution, 0, 100, "Simple estimate distribution")
+      attendees: importedInteger(source.simpleEstimate.attendees, 1, 9999, marinText("error.import.simpleAttendees")),
+      distribution: importedInteger(source.simpleEstimate.distribution, 0, 100, marinText("error.import.simpleDistribution"))
     } : null;
 
     const participants = Array.isArray(source.participants) ? source.participants : [];
     if (!simpleEstimate && participants.length > MEETING_IMPORT_MAX_PARTICIPANTS) {
-      throw new Error(`A meeting file may contain no more than ${MEETING_IMPORT_MAX_PARTICIPANTS} participant groups.`);
+      throw new Error(marinText("error.import.tooMany", { count: MEETING_IMPORT_MAX_PARTICIPANTS }));
     }
 
     const durationHours = importedInteger(
       source.plannedDuration.hours,
       0,
       999,
-      "Planned duration hours"
+      marinText("error.import.hours")
     );
     const durationMinutes = importedInteger(
       source.plannedDuration.minutes,
       0,
       59,
-      "Planned duration minutes"
+      marinText("error.import.minutes")
     );
     const employerPercent = source.employerCostPercent === undefined
       ? DEFAULT_EMPLOYER_COST_PERCENT
       : importedNonNegativeNumber(
         source.employerCostPercent,
-        "Employer-cost percentage"
+        marinText("error.import.employer")
       );
     const elapsedMs = source.liveDurationMilliseconds === undefined
       ? 0
       : importedNonNegativeNumber(
         source.liveDurationMilliseconds,
-        "Live meeting duration"
+        marinText("error.import.live")
       );
     if (!Number.isSafeInteger(Math.round(elapsedMs))) {
-      throw new Error("The live meeting duration is too large to import.");
+      throw new Error(marinText("error.import.tooLong"));
     }
 
     return {
@@ -1645,8 +1628,8 @@
     state.meeting.openGroupId = null;
     state.meeting.hasUserEdits = true;
     renderMeetingCalculator();
-    setMeetingFileStatus("Imported meeting successfully.");
-    setLiveStatus("Meeting imported successfully.");
+    setMeetingFileStatus(marinText("status.importedOk"));
+    setLiveStatus(marinText("status.importedMeeting"));
   }
 
   async function importMeetingFile(file) {
@@ -1655,11 +1638,11 @@
 
     try {
       if (!state.records.length) {
-        throw new Error("Job classifications must finish loading before a meeting can be imported.");
+        throw new Error(marinText("error.import.notReady"));
       }
-      if (!file) throw new Error("Choose one meeting JSON file to import.");
+      if (!file) throw new Error(marinText("error.import.noFile"));
       if (file.size > MEETING_IMPORT_MAX_BYTES) {
-        throw new Error("The meeting file is larger than the 1 MB import limit.");
+        throw new Error(marinText("error.import.tooLarge"));
       }
 
       let payload;
@@ -1667,26 +1650,25 @@
         const source = (await marinReadText(file)).text.replace(/^\uFEFF/, "");
         payload = JSON.parse(source);
       } catch {
-        throw new Error("The selected file is not valid JSON.");
+        throw new Error(marinText("error.import.notJson"));
       }
 
       const importedMeeting = parseMeetingImport(payload);
       applyImportedMeeting(importedMeeting);
 
       const count = importedMeeting.groups.length;
-      const groupLabel = count === 1 ? "participant group" : "participant groups";
       const timerNote = importedMeeting.mode === "live" && importedMeeting.elapsedMs > 0
-        ? " The live timer was restored paused."
+        ? marinText("status.timerRestored")
         : "";
-      const filename = clean(file.name) || "meeting file";
-      setMeetingFileStatus(`Imported ${count} ${groupLabel} from ${filename}.${timerNote}`);
-      setLiveStatus(`Meeting imported with ${count} ${groupLabel}.${timerNote}`);
+      const name = clean(file.name) || marinText("page.meetingFile");
+      setMeetingFileStatus([marinText("status.importedFile", { count, name }), timerNote].filter(Boolean).join(" "));
+      setLiveStatus([marinText("status.imported", { count }), timerNote].filter(Boolean).join(" "));
     } catch (error) {
       const message = error instanceof Error
         ? error.message
-        : "The meeting could not be imported.";
-      setMeetingFileStatus(`Import failed: ${message}`, true);
-      setLiveStatus(`Meeting import failed. ${message}`);
+        : marinText("error.importUnknown");
+      setMeetingFileStatus(marinText("error.importFailed", { message }), true);
+      setLiveStatus(marinText("error.importFailedStatus", { message }));
     }
   }
 
@@ -1707,8 +1689,8 @@
     const group = el.meetingSummaryActions;
     if (!group) return;
     const text = () => {
-      if (ratesPending()) throw Object.assign(new Error("Rates loading"), { marinMessage: "The pay rates are still loading. Try again in a moment." });
-      if (!calculateMeetingTotals().attendees) throw Object.assign(new Error("No attendees"), { marinMessage: "Add an attendee first." });
+      if (ratesPending()) throw Object.assign(new Error("Rates loading"), { marinMessage: marinText("error.ratesLoading") });
+      if (!calculateMeetingTotals().attendees) throw Object.assign(new Error("No attendees"), { marinMessage: marinText("error.noAttendees") });
       return buildMeetingSummaryText();
     };
     const html = () => text().split("\n").filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join("");
@@ -1749,22 +1731,6 @@
         markMeetingEdited();
       }
       renderMeetingSummary();
-    });
-
-    el.simpleInfoToggle?.addEventListener("click", () => {
-      const expanded = el.simpleInfoToggle.getAttribute("aria-expanded") === "true";
-      el.simpleInfoToggle.setAttribute("aria-expanded", String(!expanded));
-      if (el.simpleInfoPanel) {
-        el.simpleInfoPanel.hidden = expanded;
-      }
-    });
-
-    el.employerInfoToggle?.addEventListener("click", () => {
-      const expanded = el.employerInfoToggle.getAttribute("aria-expanded") === "true";
-      el.employerInfoToggle.setAttribute("aria-expanded", String(!expanded));
-      if (el.employerInfoPanel) {
-        el.employerInfoPanel.hidden = expanded;
-      }
     });
 
     document.querySelectorAll('input[name="meeting-mode"]').forEach((input) => {
@@ -2014,7 +1980,7 @@
           markMeetingEdited();
         }
         renderMeetingSummary();
-        setLiveStatus(`Pay Step ${group.step} selected.`);
+        setLiveStatus(marinText("status.stepChosen", { step: group.step }));
         return;
       }
 
@@ -2183,8 +2149,8 @@
     if (el.meetingLoadState) el.meetingLoadState.hidden = true;
     if (el.meetingErrorState) el.meetingErrorState.hidden = false;
     if (el.meetingCalculator) el.meetingCalculator.hidden = true;
-    const message = error && error.message ? error.message : "Unknown error";
-    setLiveStatus(`Unable to load job classes and pay rates. ${message}`);
+    const message = error && error.message ? error.message : marinText("error.unknown");
+    setLiveStatus(marinText("error.loadRates", { message }));
   }
 
   function readCache() {
@@ -2217,10 +2183,10 @@
     const response = await fetch(DATA_URL, {
       headers: { Accept: "application/json" }
     });
-    if (!response.ok) throw new Error(`Open Data returned ${response.status}`);
+    if (!response.ok) throw new Error(marinText("error.openDataStatus", { status: response.status }));
     const data = await response.json();
     if (!Array.isArray(data)) {
-      throw new Error("Open Data response was not a JSON array");
+      throw new Error(marinText("error.openDataShape"));
     }
     return data;
   }
@@ -2258,7 +2224,7 @@
       const availableCount = state.records.filter(
         (record) => meetingAvailableSteps(record).length
       ).length;
-      setLiveStatus(`Loaded ${availableCount} job classifications with hourly pay rates.`);
+      setLiveStatus(marinText("status.loaded", { count: availableCount }));
     } catch (error) {
       showError(error);
     }
