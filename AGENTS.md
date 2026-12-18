@@ -4,6 +4,8 @@
 
 This is a static MarinOS app built with `index.html`, `assets/app.css`, and `assets/app.js`. It has no build process, framework, or backend.
 
+Every word on the page comes from `text.json`. The mode, duration, employer-cost and simple-estimate fields are drawn from `form.json`. After changing either file, run `python3 vendor/marinos/build-text.py .` to redraw the page. Rows that the script adds and removes stay in `assets/app.js` and take their words from `marinText`.
+
 The browser fetches the County Open Data JSON endpoint directly:
 
 ```text

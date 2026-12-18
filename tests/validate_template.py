@@ -173,6 +173,8 @@ def main() -> None:
     require(sources.index("vendor/marinos/marinos.js") < sources.index("assets/app.js"),
             "The shell must load before the app")
     for attrs in scripts:
+        if attrs.get("type") == "application/json":
+            continue  # data, not code: the app's word list that build-text.py writes (id="marin-text")
         require("defer" in attrs and "async" not in attrs, "Keep ordered deferred scripts")
     for relative in styles + sources + [info.get("security-src", "security.json")]:
         if relative and not re.match(r"(?:[a-z]+:|//)", relative, re.I):
